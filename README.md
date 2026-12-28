@@ -37,7 +37,8 @@ The files `config` and `peers` are the same on both machines.
 3. In the page: create the admin, set the public IP or a DDNS name as Endpoint, add a user and scan the QR code with the WireGuard app.
 
 The VPN network is `10.87.92.0/24`, the SBC is `10.87.92.1`. From the VPN the Creator 5 and the SBC are opened with the addresses they
-have at home: towards the LAN the VPN goes out with the address of the SBC (NAT), so the Creator needs no route.
+have at home: towards the LAN the VPN goes out with the address of the SBC (NAT), so the Creator
+needs no route. If the kernel of the SBC has no NAT, the API Server of the Creator (1.30.1 or newer) puts the route there by itself.
 
 Roles: **Viewer**, live page only; **Operator**, also pause, resume, cancel and reprint, from the live page; **Full control**, also
 Mainsail and Moonraker (SBC and Creator) and the screen of the Creator; **Admin**, everything, management page included. They are enforced

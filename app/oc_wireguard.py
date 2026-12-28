@@ -32,7 +32,7 @@ sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True      # the folder is a git checkout
 from net import resolve  # noqa: E402
 
-VERSION = "0.7.1"
+VERSION = "0.7.2"
 IFACE = "ocwg0"                 # not wg0: that may be another VPN of the user
 NET = "10.87.92."
 PORT = int(os.environ.get("OC_WG_PORT") or 8792)
@@ -43,6 +43,7 @@ MONITOR = os.environ.get("OC_MODE_MONITOR") or "http://127.0.0.1:8765"
 MONITOR_CONFIG = os.environ.get("OC_MODE_CONFIG") or os.path.expanduser("~/printer_data/config/config.json")
 LOCAL_MOONRAKER = os.environ.get("OC_LOCAL_MOONRAKER") or "http://127.0.0.1:7125"
 API_PORT = int(os.environ.get("OC_PRINTER_API_PORT") or 8765)
+NO_NAT = os.environ.get("OC_WG_NO_NAT") == "1"          # tests
 MAX_USERS, MAX_BODY, SESSION, SESSIONS = 64, 16384, 24 * 3600, 8
 ROLES = ("viewer", "operator", "full", "admin")
 VIEWER, OPERATOR, FULL, ADMIN = range(4)
@@ -206,7 +207,7 @@ def find(ident):
 # ---------------------------------------------------------------- the interface
 
 class Vpn:
-    error, tables, fw_ok, fw_msg, nat, checked = "", None, False, "", False, 0.0
+    error, tables, fw_ok, fw_msg, nat, route, checked = "", None, False, "", False, False, 0.0
 
     def there(self):
         return os.path.isdir("/sys/class/net/" + IFACE)
@@ -292,12 +293,26 @@ class Vpn:
                 break
         else:
             return self.no_firewall("some rules were refused (see log)")
-        self.nat = root(self.tables + " rules", "*nat\n:OCWG_NAT - [0:0]\n-A OCWG_NAT ! -o %s -j MASQUERADE\nCOMMIT\n" % IFACE)[0]
+        self.nat = not NO_NAT and root(self.tables + " rules", "*nat\n:OCWG_NAT - [0:0]\n-A OCWG_NAT ! -o %s -j MASQUERADE\nCOMMIT\n" % IFACE)[0]
         if not self.hooks():
             return self.no_firewall("some rules were refused (see log)")
         if not self.fw_ok:
-            log("firewall on (%s)%s" % (self.tables, "" if self.nat else ", without NAT: the Creator cannot be reached from the VPN"))
+            log("firewall on (%s)%s" % (self.tables, "" if self.nat else ", without NAT: the Creator is asked for a route"))
         self.fw_ok, self.fw_msg = True, ""
+        if not self.nat:
+            threading.Thread(target=self.ask_route, args=("on",), daemon=True).start()
+
+    def ask_route(self, what):
+        """A kernel without NAT: the API Server of the Creator puts there the way back to the VPN, through this SBC. Asked again
+        every minute, because it is lost when the printer restarts."""
+        from happyscreen import ask
+        ip, had = PRINTER.ip(), self.route
+        try:
+            self.route = bool(ip) and ask(ip, API_PORT, "cmd/oc-wg-route", what.encode() + b"\n").get("success") is True
+        except (OSError, ValueError):
+            self.route = False
+        if self.route != had:
+            log("route on the Creator: " + (what if self.route else "not there (printer off, or API Server older than 1.30.1)"))
 
     def hooks(self):
         ok = True
@@ -324,6 +339,8 @@ class Vpn:
             self.firewall()
         else:
             self.hooks()
+            if not self.nat:
+                threading.Thread(target=self.ask_route, args=("on",), daemon=True).start()
 
     def look(self):
         """Who is connected: received bytes grew in the last 40 s (the clients have a 25 s keepalive). Until they grow the first
@@ -713,7 +730,7 @@ class Handler(BaseHTTPRequestHandler):
             self.out({
                 "version": VERSION, "mode": PRINTER.mode(), "enabled": bool(CFG["enabled"]), "up": up, "port": CFG["port"], "endpoint": CFG["endpoint"],
                 "endpoint_eff": endpoint(), "lan_ip": lan_ip(), "dns": CFG["dns"], "sbc_host": CFG["sbc_host"], "soc_ip": PRINTER.ip(), "sbc_ip": own_ip(),
-                "admin_user": CFG["admin_user"], "error": VPN.error, "firewall": VPN.fw_ok, "fw_msg": VPN.fw_msg, "nat": VPN.nat or not CFG["enabled"],
+                "admin_user": CFG["admin_user"], "error": VPN.error, "firewall": VPN.fw_ok, "fw_msg": VPN.fw_msg, "nat": VPN.nat or VPN.route or not CFG["enabled"],
                 "net": NET + "0/24",
                 "ram": {"modules": modules_bytes(), "daemon_kb": number("/proc/self/status", "VmRSS:"), "avail_kb": number("/proc/meminfo", "MemAvailable:")},
                 "peers": [{"id": u.id, "ip": u.ip, "name": u.name, "role": ROLES[u.role], "on": not u.off, "connected": u.live, "created": u.created,
@@ -930,6 +947,7 @@ class Server(ThreadingHTTPServer):
 
 def down():
     load_quiet()
+    VPN.ask_route("off")
     VPN.down()
 
 

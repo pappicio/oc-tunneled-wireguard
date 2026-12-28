@@ -40,6 +40,14 @@ class H(http.server.BaseHTTPRequestHandler):
         b=json.dumps({"from":s.client_address[0],"result":{}}).encode(); s.send_response(200); s.send_header("Content-Length",str(len(b))); s.end_headers(); s.wfile.write(b)
 for p in sys.argv[1:]: threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",int(p)),H).serve_forever,daemon=True).start()
 time.sleep(9999)"""
+BRIDGE = """
+import http.server,sys,os,json,subprocess
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(s,*a): pass
+    def do_POST(s):
+        d=s.rfile.read(int(s.headers["Content-Length"])); r=subprocess.run(["sh",sys.argv[1]],input=d,stdout=-1,stderr=-1,env=dict(os.environ,OC_BRIDGE_PEER=s.client_address[0]))
+        b=json.dumps({"success":r.returncode==0 and s.path=="/api/cmd/oc-wg-route","stdout":r.stdout.decode()}).encode(); s.send_response(200); s.send_header("Content-Length",str(len(b))); s.end_headers(); s.wfile.write(b)
+http.server.ThreadingHTTPServer(("0.0.0.0",8765),H).serve_forever()"""
 clean()
 home = tempfile.mkdtemp(); os.chmod(home, 0o755); data = home + "/data"; os.mkdir(data); shutil.chown(data, USER)
 shutil.copytree(ROOT, home + "/plugin", ignore=shutil.ignore_patterns(".git", "__pycache__")); APP = home + "/plugin/app/oc_wireguard.py"
@@ -129,9 +137,18 @@ try:
     call("/api/settings", {"port": 51999, "endpoint": "10.99.0.1", "soc_ip": "192.168.77.2", "sbc_host": "192.168.77.1", "enabled": 1})
     check("VPN on again", wait(lambda: get(THERE + ":80/") == "200", 40))
     check("files only for him", all(os.stat(data + "/" + f).st_mode & 0o77 == 0 for f in ("peers", "config")) and os.stat(data).st_mode & 0o77 == 0)
+    # a kernel without NAT: the Creator gets the route from its API Server
+    service.terminate(); service.wait(5); sh("iptables -t nat -F")
+    env.update(OC_WG_NO_NAT="1"); service = start(); call("/api/login", {"user": "me", "pass": "secret1"})
+    check("no NAT, no answer from the Creator: only the SBC, and the page says it", get(HERE + ":80/") == "200" and get(THERE + ":80/") != "200" and not call("/api/status")[1]["nat"])
+    servers.append(subprocess.Popen(["ip", "netns", "exec", "creator", sys.executable, "-c", BRIDGE, os.path.join(os.path.dirname(ROOT), "api-server", "bridge", "oc-wg-route")]))
+    check("no NAT: the Creator puts the route by itself", wait(lambda: get(THERE + ":80/") == "200", 90), sh("ip -n creator route"))
+    check("it sees the phone itself now", json.loads(phone("curl -s -m 4 %s:80/" % THERE))["from"].startswith("10.87.92.") and call("/api/status")[1]["nat"])
+    sh("ip -n creator route del 10.87.92.0/24"); check("the printer has restarted: the route is back", wait(lambda: get(THERE + ":80/") == "200", 90))
     service.terminate(); service.wait(5)
     sh("%s %s --down" % (sys.executable, APP), env=env, user=USER, group=pwd.getpwnam(USER).pw_gid, extra_groups=[])
     check("--down leaves nothing", "OCWG" not in sh("iptables-save") and not os.path.exists("/sys/class/net/ocwg0"), sh("iptables-save"))
+    check("and no route on the Creator", "10.87.92" not in sh("ip -n creator route"))
 finally:
     service.kill(); [s.kill() for s in servers + tel]
     if bad: print(open(home + "/log").read()[-3000:])
