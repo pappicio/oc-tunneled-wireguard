@@ -15,4 +15,10 @@ if ( : < /dev/tty > /dev/tty ) 2>/dev/null; then TTY=1; else TTY=0; fi
 say() { if [ "$TTY" = 1 ]; then printf '%s\n' "$*" > /dev/tty; [ ! -t 1 ] || return 0; fi; printf '%s\n' "$*"; }
 ask() { printf '%s [%s]: ' "$1" "$2" > /dev/tty; ANSWER=""; read -r ANSWER < /dev/tty || ANSWER=""; [ -n "$ANSWER" ] || ANSWER="$2"; }
 as_root() { if [ "$TTY" = 1 ]; then sudo sh -c "$1" < /dev/tty > /dev/tty 2>&1; else sudo -n sh -c "$1" 2>&1; fi; }
-menu() { NAVI="$CONFIG_DIR/.theme/navi.json" NAVI_HOST="$MY_NAME" "$PYTHON" -I "$PLUGIN_DIR/scripts/oc_navi.py" "$1" "OC WireGuard" 8792 "/" "$ICON" 93 || true; }
+# the .local names do not work from the VPN: the IP of the settings, else the one of now
+my_ip() {
+    _ip="$(sed -n 's/^sbc_host=//p' "$DATA_DIR/config" 2>/dev/null | head -n 1)"
+    [ -n "$_ip" ] || _ip="$(ip -4 route get 192.168.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)"
+    echo "${_ip:-$MY_NAME}"
+}
+menu() { NAVI="$CONFIG_DIR/.theme/navi.json" OC_NAVI_HOST="$(my_ip)" "$PYTHON" -I "$PLUGIN_DIR/scripts/oc_navi.py" "$1" "OC WireGuard" 8792 "/" "$ICON" 93 || true; }

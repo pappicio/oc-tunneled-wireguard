@@ -12,8 +12,7 @@ import sys
 from datetime import datetime
 from urllib.parse import urlparse
 
-MINE = ("opencreatorsoc.local", "opencreatorsbc.local")
-HOST = os.environ.get("NAVI_HOST", "opencreatorsoc.local")
+HOST = os.environ.get("OC_NAVI_HOST") or "opencreatorsoc.local"
 NAVI = os.environ.get("NAVI", "/usr/data/opencreator/klipper/config/.theme/navi.json")
 
 
@@ -63,7 +62,7 @@ def main():
         for item in items:
             if isinstance(item, dict):
                 _, host, item_port = parts(item)
-                if host == HOST and item_port == port:
+                if host and item_port == port:   # this plugin's port, whatever host was written
                     continue
             kept.append(item)
         if len(kept) != len(items):
@@ -82,8 +81,7 @@ def main():
         url, host, item_port = parts(item)
         if item_port == port and host:
             present = True
-            # an IP, or the notifier when it was on the other machine: this one's name
-            if is_ipv4(host) or (host in MINE and host != HOST):
+            if host != HOST:           # other host (old name or address): use the configured one
                 item["href"] = url._replace(netloc="%s:%d" % (HOST, port)).geturl()
                 changed = True
         elif item.get("title") == title:

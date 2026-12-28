@@ -59,6 +59,6 @@ done
 
 say "[4/4] Menu of Mainsail"
 menu add
-PORT="$(sed -n 's/^port=//p' "$DATA_DIR/config" 2>/dev/null || true)"; ME="$(ip -4 route get 192.168.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
-say "Done. Page: http://${ME:-$MY_NAME}:8792/ (first visit: create the admin)"
-say "Router: forward UDP ${PORT:-51820} to this SBC (${ME:-its IP}). If it went to the printer, change it."
+PORT="$(sed -n 's/^port=//p' "$DATA_DIR/config" 2>/dev/null || true)"; ME="$(my_ip)"
+say "Done. Page: http://$ME:8792/ (first visit: create the admin)"
+say "Router: forward UDP ${PORT:-51820} to this SBC ($ME). If it went to the printer, change it."
