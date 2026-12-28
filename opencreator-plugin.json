@@ -1,0 +1,25 @@
+{
+  "id": "oc-tunneled-wireguard",
+  "name": "OC Tunneled WireGuard",
+  "version": "0.7.1",
+  "description": "WireGuard VPN of the printer running on the SBC: it works with the printer off too, and nothing runs on the Creator 5. Users with QR codes and .conf files, roles, on and off also from HappyScreen, live page, admin login. In Python. Page on port 8792.",
+  "author": "pappicio",
+  "homepage": "https://github.com/pappicio/oc-tunneled-wireguard",
+  "requires": {
+    "models": ["Creator5", "Creator5Pro"],
+    "modes": ["sbc"]
+  },
+  "open_link": "http://opencreatorsbc.local:8792/",
+  "startup": [
+    {
+      "name": "oc-wireguard",
+      "exec": "scripts/start.sh",
+      "type": "service"
+    }
+  ],
+  "scripts": {
+    "install": "scripts/install.sh",
+    "update": "scripts/update.sh",
+    "uninstall": "scripts/uninstall.sh"
+  }
+}
