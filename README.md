@@ -4,6 +4,8 @@ The WireGuard VPN of the printer, on the SBC (Raspberry Pi, Orange Pi, Radxa...)
 [oc-wireguard](https://github.com/pappicio/oc-wireguard), the one that runs on the Creator 5: same pages, users, roles, QR codes and page
 on HappyScreen. In Python, nothing to compile. Page on port **8792**: `http://opencreatorsbc.local:8792/`
 
+![The page: status, users and roles](docs/page.png)
+
 > **Disclaimer:** use this plugin at your own risk. The author takes no responsibility for any damage to the printer,
 > to prints, to property or to people caused by using it.
 
