@@ -2,7 +2,7 @@
 
 The WireGuard VPN of the printer, on the SBC (Raspberry Pi, Orange Pi, Radxa...). It is the twin of
 [oc-wireguard](https://github.com/pappicio/oc-wireguard), the one that runs on the Creator 5: same pages, users, roles, QR codes and page
-on HappyScreen. In Python, nothing to compile. Page on port **8792**: `http://opencreatorsbc.local:8792/`
+on HappyScreen. In Python, nothing to compile. Page on port **8792**: `http://<SBC IP>:8792/`
 
 ![The page: status, users and roles](docs/page.png)
 
@@ -64,11 +64,11 @@ machines, and installs the missing ones:
 
 | Machine | Plugin | What it is for |
 |---|---|---|
-| Creator 5 (SoC) | [opencreator-mdns](https://github.com/pappicio/opencreator-mdns) | the name `opencreatorsoc.local` |
 | Creator 5 (SoC) | [api-server](https://github.com/pappicio/api-server) | dashboard of the Creator, SoC / tunneled switch, sync with the SBC |
 | SBC | [oc-plugin manager for SBC](https://github.com/pappicio/oc-plugin-manager-for-SBC-) | `oc-plugin` on the SBC: installs and starts its plugins |
 | SBC | [oc-tunneled-mode-monitor](https://github.com/pappicio/oc-tunneled-mode-monitor) | dashboard of the SBC, SoC / tunneled switch, sync with the Creator |
-| SBC | [oc-tunneled-mdns](https://github.com/pappicio/oc-tunneled-mdns) | the name `opencreatorsbc.local` |
+
+The two machines find each other with OpenCreator's own link ([oc-plugin link](https://opencreatorcfw.github.io/cfw/rpi-klipper/link/)): mDNS is not needed any more. The plugins opencreator-mdns and oc-tunneled-mdns are removed when all the plugins on both machines are up to date.
 
 - **At install** it asks for the IP address, user and password of the printer only if something is missing there. The password goes to `ssh`
   only and is not stored.

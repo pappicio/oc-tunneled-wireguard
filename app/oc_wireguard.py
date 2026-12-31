@@ -32,7 +32,7 @@ sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True      # the folder is a git checkout
 from net import resolve  # noqa: E402
 
-VERSION = "0.7.3"
+VERSION = "0.8.0"
 IFACE = "ocwg0"                 # not wg0: that may be another VPN of the user
 NET = "10.87.92."
 PORT = int(os.environ.get("OC_WG_PORT") or 8792)
