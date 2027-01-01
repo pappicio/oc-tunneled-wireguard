@@ -2,7 +2,7 @@
   "id": "oc-tunneled-wireguard",
   "name": "OC Tunneled WireGuard",
   "version": "0.8.0",
-  "description": "WireGuard VPN of the printer running on the SBC: it works with the printer off too, and nothing runs on the Creator 5. Users with QR codes and .conf files, roles, on and off also from HappyScreen, live page, admin login. In Python. Page on port 8792.",
+  "description": "WireGuard VPN of the printer running on the SBC: it works with the printer off too, and nothing runs on the Creator 5. Users with QR codes and .conf files, roles, on and off also from HappyScreen, live page, admin login. In Python. Page on port 8792. Provided as is, without any warranty: the author accepts no liability of any kind for any damage. Whoever installs or uses it does so at their own risk and under their own full responsibility.",
   "author": "pappicio",
   "homepage": "https://github.com/pappicio/oc-tunneled-wireguard",
   "requires": {
